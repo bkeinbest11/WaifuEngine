@@ -1,6 +1,13 @@
 // popup.js for WaifuEngine
 const LIST_JSON_URL = "https://raw.githubusercontent.com/bkeinbest11/WaifuEngine/main/list.json";
 const MAX_ACTIVE = 2;
+const EXTENSION_ID = "onjpnopngnnkefokoigfmeepjidfhjnh";
+const REVIEW_URL = `https://chromewebstore.google.com/detail/${EXTENSION_ID}/reviews`;
+const DISCORD_URL = "https://discord.gg/yZgNahpC3p";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REVIEW_MIN_DAYS = 3;     // days since first popup open
+const REVIEW_MIN_OPENS = 5;    // popup opens before asking
+const REVIEW_SNOOZE_DAYS = 7;  // "Later" waits this long
 
 const getStorage = (keys) => new Promise(res => chrome.storage.local.get(keys, r => res(r)));
 const setStorage = (obj) => new Promise(res => chrome.storage.local.set(obj, () => res()));
@@ -51,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const label = document.createElement("label");
       const shortName = ch.name.length > 14 ? ch.name.slice(0, 13) + "…" : ch.name;
-      label.textContent = `Size ${i + 1} (${shortName}):`;
+      label.textContent = `${t("size")} ${i + 1} (${shortName}):`;
       label.setAttribute("for", "sizeRange_" + i);
       row.appendChild(label);
 
@@ -168,9 +175,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // Add the custom GIF into the active selection just like any other card.
     await selectCharacter(customChar);
 
-    applyGifBtn.textContent = "✓ Applied!";
+    applyGifBtn.textContent = t("applied");
     setTimeout(() => {
-      applyGifBtn.textContent = "Apply GIF as Overlay";
+      applyGifBtn.textContent = t("apply");
       uploadModal.classList.remove("open");
     }, 800);
   });
@@ -276,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const otherItems = allChars.filter(c => !favorites.includes(c.name) && !c.isCustom);
 
     uploadedGrid.innerHTML = uploadedItems.length === 0
-      ? `<div class="empty">No uploads yet.</div>`
+      ? `<div class="empty">${t("noUploads")}</div>`
       : "";
 
     for (const ch of uploadedItems) {
@@ -284,7 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     favGrid.innerHTML = favItems.length === 0
-      ? `<div class="empty">No favorites yet. Click the ❤ to favorite.</div>`
+      ? `<div class="empty">${t("noFavs")}</div>`
       : "";
 
     for (const ch of favItems) {
@@ -292,7 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     grid.innerHTML = otherItems.length === 0
-      ? `<div class="empty">No characters available.</div>`
+      ? `<div class="empty">${t("noChars")}</div>`
       : "";
 
     for (const ch of otherItems) {
@@ -375,5 +382,90 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   });
 
-  init();
+  // ── Language picker ──────────────────────────────────────────────────────
+  const langBtn   = document.getElementById("langBtn");
+  const langMenu  = document.getElementById("langMenu");
+  const langLabel = document.getElementById("langLabel");
+
+  function buildLangMenu() {
+    langMenu.innerHTML = "";
+    for (const l of LANGUAGES) {
+      const b = document.createElement("button");
+      b.textContent = l.label;
+      b.setAttribute("role", "menuitem");
+      if (l.code === currentLang) b.classList.add("active");
+      b.addEventListener("click", async () => {
+        await setLanguage(l.code);
+        langMenu.classList.remove("open");
+      });
+      langMenu.appendChild(b);
+    }
+  }
+
+  async function setLanguage(code, save = true) {
+    currentLang = I18N[code] ? code : "en";
+    if (save) await setStorage({ lang: currentLang });
+    const entry = LANGUAGES.find(l => l.code === currentLang);
+    langLabel.textContent = entry ? entry.label : "English";
+    langBtn.title = t("language");
+    applyI18n();
+    buildLangMenu();
+    renderSizeRows();
+    if (allChars.length) render();
+  }
+
+  langBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    langMenu.classList.toggle("open");
+  });
+  document.addEventListener("click", (e) => {
+    if (!langMenu.contains(e.target)) langMenu.classList.remove("open");
+  });
+
+  // ── Discord help button ──────────────────────────────────────────────────
+  document.getElementById("issueBtn").addEventListener("click", () => {
+    chrome.tabs.create({ url: DISCORD_URL });
+  });
+
+  // ── Review bubble ────────────────────────────────────────────────────────
+  // Shown once the user has had the extension for REVIEW_MIN_DAYS and opened
+  // the popup REVIEW_MIN_OPENS times. "Later" snoozes it, "Don't ask again"
+  // and "Rate it" hide it for good.
+  const reviewBubble = document.getElementById("reviewBubble");
+
+  async function setupReviewBubble() {
+    const st = await getStorage(["firstUseAt", "popupOpens", "reviewState", "reviewSnoozeUntil"]);
+    const now = Date.now();
+    const firstUseAt = st.firstUseAt || now;
+    const popupOpens = (st.popupOpens || 0) + 1;
+    await setStorage({ firstUseAt, popupOpens });
+
+    if (st.reviewState === "rated" || st.reviewState === "never") return;
+    if (st.reviewSnoozeUntil && now < st.reviewSnoozeUntil) return;
+    if (now - firstUseAt < REVIEW_MIN_DAYS * DAY_MS) return;
+    if (popupOpens < REVIEW_MIN_OPENS) return;
+
+    reviewBubble.classList.add("show");
+  }
+
+  document.getElementById("rateBtn").addEventListener("click", async () => {
+    await setStorage({ reviewState: "rated" });
+    reviewBubble.classList.remove("show");
+    chrome.tabs.create({ url: REVIEW_URL });
+  });
+  document.getElementById("rateLater").addEventListener("click", async () => {
+    await setStorage({ reviewSnoozeUntil: Date.now() + REVIEW_SNOOZE_DAYS * DAY_MS });
+    reviewBubble.classList.remove("show");
+  });
+  document.getElementById("rateNever").addEventListener("click", async () => {
+    await setStorage({ reviewState: "never" });
+    reviewBubble.classList.remove("show");
+  });
+
+  (async () => {
+    const { lang } = await getStorage(["lang"]);
+    await setLanguage(lang || detectLang(), false);
+    setupReviewBubble();
+    init();
+  })();
 });

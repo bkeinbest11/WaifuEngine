@@ -308,40 +308,107 @@
   }
 
   .discord-banner:hover { opacity: 0.85; }
+
+  /* Top bar: language picker */
+  .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .lang-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px;
+    border: 1.5px solid var(--border); background: var(--card-bg);
+    font-family: inherit; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer;
+  }
+  .lang-btn:hover { background: var(--pink-pale); border-color: var(--pink-light); }
+  .lang-menu {
+    display: none; position: absolute; right: 10px; top: 42px; z-index: 10;
+    background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(199,125,255,0.25); padding: 4px; max-height: 260px; overflow-y: auto; width: 170px;
+  }
+  .lang-menu.open { display: block; }
+  .lang-menu button {
+    display: block; width: 100%; text-align: left; padding: 6px 10px; border: none; background: none;
+    border-radius: 8px; font-family: inherit; font-size: 12.5px; color: var(--text); cursor: pointer;
+  }
+  .lang-menu button:hover { background: var(--pink-pale); }
+  .lang-menu button.active { color: var(--pink); font-weight: 800; }
+
+  /* Review bubble */
+  .review-bubble {
+    display: none; position: relative;
+    background: linear-gradient(135deg, #fff0f6, #f6ecff);
+    border: 2px solid var(--pink-light); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 10px; animation: pop 0.25s ease-out;
+  }
+  .review-bubble.show { display: block; }
+  @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .review-title { font-weight: 800; font-size: 13.5px; color: var(--pink); margin-bottom: 3px; }
+  .review-text { font-size: 11.5px; color: var(--text); margin-bottom: 8px; }
+  .review-actions { display: flex; gap: 6px; align-items: center; }
+  .review-actions .rate {
+    padding: 6px 12px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit;
+    font-weight: 800; font-size: 12px; color: #fff; background: linear-gradient(135deg, #ff6b9d, #c77dff);
+  }
+  .review-actions .ghost {
+    background: none; border: none; cursor: pointer; font-family: inherit; font-size: 11px; color: var(--muted);
+  }
+  .review-actions .ghost:hover { color: var(--text); text-decoration: underline; }
+
+  /* Help / issue button */
+  .issue-btn {
+    display: block; width: 100%; margin-top: 10px; padding: 8px; border-radius: 10px;
+    border: 1.5px dashed #5865f2; background: #f2f3ff; color: #4752c4;
+    font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;
+  }
+  .issue-btn:hover { background: #e6e8ff; }
 </style>
 </head>
 <body>
 
+<div class="topbar">
+  <button class="lang-btn" id="langBtn" title="Language">🌐 <span id="langLabel">English</span> ▾</button>
+</div>
+<div class="lang-menu" id="langMenu" role="menu"></div>
+
+<!-- Review bubble (shown after a few days of use) -->
+<div class="review-bubble" id="reviewBubble">
+  <div class="review-title" data-i18n="rateTitle">Enjoying Waifu Engine? 💖</div>
+  <div class="review-text" data-i18n="rateText"></div>
+  <div class="review-actions">
+    <button class="rate" id="rateBtn" data-i18n="rateBtn">⭐ Rate it</button>
+    <button class="ghost" id="rateLater" data-i18n="later">Later</button>
+    <button class="ghost" id="rateNever" data-i18n="never">Don't ask again</button>
+  </div>
+</div>
+
 <div class="discord-banner" id="discordBanner">
-  💬 Join our Discord server for character suggestions and more!
-  <a href="https://discord.gg/yZgNahpC3p" target="_blank">Link!!</a>
+  <span data-i18n="discord">💬 Join our Discord server for character suggestions and more!</span>
+  <a href="https://discord.gg/yZgNahpC3p" target="_blank" data-i18n="discordLink">Link!!</a>
 </div>
 
 <!-- Upload Banner -->
 <div class="upload-banner" id="uploadBanner">
   <span class="icon">🎨</span>
-  Upload your own GIF!
+  <span data-i18n="upload">Upload your own GIF!</span>
 </div>
 
 <!-- Upload Modal -->
 <div class="upload-modal" id="uploadModal">
   <button class="modal-close" id="modalClose">✕</button>
-  <div class="modal-title">🌸 Upload Custom GIF</div>
+  <div class="modal-title" data-i18n="uploadTitle">🌸 Upload Custom GIF</div>
 
   <!-- Free GIF upload -->
   <div class="gif-section" id="gifSection">
-    <div class="step-label">Choose your GIF</div>
+    <div class="step-label" data-i18n="chooseGif">Choose your GIF</div>
 
     <div class="gif-drop" id="gifDrop">
       <input type="file" id="gifFile" accept=".gif,image/gif" />
       <div class="gif-drop-icon">🖼️</div>
-      <div class="gif-drop-text">Click or drag & drop your GIF</div>
-      <div class="gif-drop-sub">Stored locally on your device only</div>
+      <div class="gif-drop-text" data-i18n="dropText">Click or drag & drop your GIF</div>
+      <div class="gif-drop-sub" data-i18n="dropSub">Stored locally on your device only</div>
     </div>
 
     <div class="gif-hint">
-      You might want to remove background of your gif
-      <a href="https://ezgif.com/remove-background" target="_blank">Remove your GIF background here</a>
+      <span data-i18n="bgHint">You might want to remove background of your gif</span>
+      <a href="https://ezgif.com/remove-background" target="_blank" data-i18n="bgLink">Remove your GIF background here</a>
     </div>
 
     <div id="gifPreviewRow" class="gif-preview-row" style="display:none">
@@ -352,31 +419,34 @@
       </div>
     </div>
 
-    <button class="apply-btn" id="applyGifBtn" disabled>Apply GIF as Overlay</button>
+    <button class="apply-btn" id="applyGifBtn" disabled data-i18n="apply">Apply GIF as Overlay</button>
   </div>
 </div>
 
 <div class="controls">
-  <button id="runBtn">▶ Run</button>
-  <button id="stopBtn">■ Stop</button>
+  <button id="runBtn" data-i18n="run">▶ Run</button>
+  <button id="stopBtn" data-i18n="stop">■ Stop</button>
 </div>
 
 <div id="sizeRows"></div>
 
-<div class="select-hint">Click up to 2 characters to show them together • click again to remove</div>
-<input id="search" type="search" placeholder="Search characters…" />
+<div class="select-hint" data-i18n="selectHint">Click up to 2 characters to show them together • click again to remove</div>
+<input id="search" type="search" placeholder="Search characters…" data-i18n-placeholder="search" />
 
-<div class="section-title">🎨 Uploaded</div>
+<div class="section-title" data-i18n="uploaded">🎨 Uploaded</div>
 <div id="uploadedGrid" class="grid"></div>
 
-<div class="section-title">⭐ Favorites</div>
+<div class="section-title" data-i18n="favorites">⭐ Favorites</div>
 <div id="favGrid" class="grid"></div>
 
-<div class="section-title">✨ All Characters</div>
+<div class="section-title" data-i18n="all">✨ All Characters</div>
 <div id="grid" class="grid"></div>
 
-<div id="noresult" class="empty" style="display:none">No characters found.</div>
+<div id="noresult" class="empty" style="display:none" data-i18n="noResults">No characters found.</div>
 
+<button class="issue-btn" id="issueBtn" data-i18n="issue">🛠️ Having an issue? Come ask in the Discord server!</button>
+
+<script src="i18n.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>
